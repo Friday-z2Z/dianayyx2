@@ -571,7 +571,7 @@
     }
 
     function branchPoint(y, rad, t) {
-      var n = Math.max(12, Math.round(rad * (isMobile ? 20 : 26)));
+      var n = Math.max(14, Math.round(rad * (isMobile ? 24 : 30)));
       var baseAngle = t * 91.3;
       for (var i = 0; i < n; i++) {
         var a = baseAngle + i * (TAU / n) + rnd(-0.18, 0.18);
@@ -584,8 +584,8 @@
         var bright = rnd(0.62, 1.26) * (0.72 + 0.44 * t);
         var px = Math.cos(a) * rr, pz = Math.sin(a) * rr;
         var roll = rnd(0, TAU);
-        var lens = [1.0, 0.9, 0.8, 0.68];
-        var brs = [1.0, 0.92, 0.84, 0.72];
+        var lens = isMobile ? [1.0, 0.9, 0.8, 0.68] : [1.0, 0.92, 0.84, 0.74, 0.62];
+        var brs = isMobile ? [1.0, 0.92, 0.84, 0.72] : [1.0, 0.94, 0.86, 0.76, 0.64];
         for (var s = 0; s < lens.length; s++) {
           var tj = tilt + rnd(-0.26, 0.26);
           var aj = a + rnd(-0.2, 0.2);
@@ -600,7 +600,7 @@
       }
     }
 
-    var LAYERS = isMobile ? 46 : 68;
+    var LAYERS = isMobile ? 58 : 84;
     for (var L = 0; L < LAYERS; L++) {
       var t = L / (LAYERS - 1);
       var y = 0.18 + t * (TOP_Y - 0.18);
@@ -609,8 +609,8 @@
       if (rad < 0.07) continue;
       branchPoint(y, rad, t);
 
-      if (L > 0 && L % 4 === 2) {
-        var ns = Math.max(6, Math.round(rad * (isMobile ? 4 : 5.5)));
+      if (L > 0 && L % 3 === 2) {
+        var ns = Math.max(7, Math.round(rad * (isMobile ? 5 : 6.5)));
         for (var q = 0; q < ns; q++) {
           var aq = t * 57.1 + q * (TAU / ns) + rnd(-0.1, 0.1);
           var rq = rad * rnd(0.55, 0.9);
@@ -627,7 +627,7 @@
     }
 
     /* 底部下垂枝叶：遮住树干 */
-    for (var d = 0; d < (isMobile ? 160 : 280); d++) {
+    for (var d = 0; d < (isMobile ? 220 : 360); d++) {
       var tl = Math.pow(Math.random(), 1.7) * 0.24;
       var yl = 0.2 + tl * (TOP_Y - 0.2);
       var radl = profile(tl);
@@ -641,7 +641,7 @@
     }
 
     /* 内部填充 */
-    for (var f = 0; f < (isMobile ? 160 : 300); f++) {
+    for (var f = 0; f < (isMobile ? 220 : 380); f++) {
       var tf = Math.pow(Math.random(), 0.8);
       var yf = 0.3 + tf * (TOP_Y - 0.4);
       var radf = profile(tf);
@@ -1203,7 +1203,7 @@
       var tPos = clamp(def.t, 0.05, 0.97);
       var y = 0.25 + tPos * (TOP_Y - 0.7);
       var a = def.ang;
-      var rr = profile(tPos) * (type === 'gift' ? 1.0 : (type === 'photo' ? 1.04 : 0.94)) + 0.04;
+      var rr = profile(tPos) * (type === 'gift' ? 1.0 : (type === 'photo' ? 1.16 : 0.94)) + 0.04;
 
       var built;
       if (type === 'gift') built = ORN.gift(def.color, def.ribbon);
@@ -1226,7 +1226,7 @@
 
       var item = built.group;
       item.position.y = -0.05;
-      var scl = type === 'gift' ? 1.02 : (type === 'photo' ? 1.0 : 1.1);
+      var scl = type === 'gift' ? 1.02 : (type === 'photo' ? 1.08 : 1.1);
       item.scale.setScalar(scl);
       group.add(item);
 
@@ -1687,8 +1687,14 @@
 
     function attemptPlay() {
       if (!el || muted) return false;
-      var p = el.play();
-      if (p && p.catch) p.catch(function () { markSound(); });
+      var p;
+      try { p = el.play(); } catch (e) { return false; }
+      if (p && p.catch) {
+        p.catch(function () {
+          markSound();
+          if (!muted) Music.start();
+        });
+      }
       return true;
     }
 
