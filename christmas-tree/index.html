@@ -2422,8 +2422,7 @@
   var Gest = {
     on: false, hands: null, landmarker: null, video: null, ready: false,
     lastSend: 0, lastVideoTime: -1, engine: '', detectErrors: 0,
-    hx: 0, hy: 0, prevHx: 0, prevHy: 0, detected: false, lastToggle: 0, ext: 0,
-    lastWave: 0, lastFirework: 0, lastHeart: 0
+    detected: false, lastToggle: 0, ext: 0
   };
 
   /* tasks-vision（参考实现同款）→ 失败则退回本地 legacy hands.js */
@@ -2645,32 +2644,12 @@
     if (!isFinite(ext)) return;
     Gest.ext = ext;
     Gest.detected = true;
-    Gest.hx = (mid.x - 0.5) * 2;
-    Gest.hy = (mid.y - 0.5) * 2;
-
     var now = performance.now();
-    if (focusOn && Math.abs(Gest.hx - Gest.prevHx) > 0.2 && now - Gest.lastWave > 700 && photoFrames.length > 1) {
-      photoSwipeIdx = (photoSwipeIdx + (Gest.hx > Gest.prevHx ? 1 : -1) + photoFrames.length) % photoFrames.length;
-      openPhoto(photoFrames[photoSwipeIdx]);
-      Gest.lastWave = now;
-    }
-    if (ext > 1.65 && Gest.hy < -0.55 && now - Gest.lastFirework > 2600) {
-      spawnBurst(starGroup.getWorldPosition(new THREE.Vector3()), 0xff7ab5, isMobile ? 40 : 64);
-      bumpFlash = Math.max(bumpFlash, 0.9);
-      showCard('举手烟花', '这一束烟花，是送给你的圣诞惊喜');
-      Gest.lastFirework = now;
-    }
-    if (ext > 1.25 && ext < 1.6 && Gest.hy > 0.1 && now - Gest.lastHeart > 3500) {
-      spawnSparkle(starGroup.getWorldPosition(new THREE.Vector3()), 0xff6ad5);
-      showCard('爱心已送达', '愿你收到的每一份心意，都甜到心里');
-      Gest.lastHeart = now;
-    }
     if (now - Gest.lastToggle > 700) {
       if (ext > 1.62 && !focusOn) { setFocus(true); Gest.lastToggle = now; }
       else if (ext < 1.55 && focusOn) { setFocus(false); Gest.lastToggle = now; }
     }
-    Gest.prevHx = Gest.hx;
-    setCamStatus((focusOn ? '照片木马' : '圣诞树') + ' · 张开(' + ext.toFixed(2) + ') / 握拳切换');
+    setCamStatus(focusOn ? '照片木马 · 握拳返回圣诞树' : '圣诞树 · 张开进入照片木马');
   }
 
   document.getElementById('gesture').addEventListener('click', function (e) {
@@ -2762,15 +2741,9 @@
     var dt = Math.min(clock.getDelta(), 0.05);
     t += dt;
 
-    /* 手势（差值驱动，避免手停在一边时一直旋转） */
     if (!pointers.size) {
       camState.idle += dt;
-      if (Gest.detected && Gest.on) {
-        var tYaw = -Gest.hx * 1.15;
-        var tPitch = clamp(0.16 - Gest.hy * 0.3, -0.12, 0.5);
-        camState.yaw += (tYaw - camState.yaw) * Math.min(1, dt * 2.2);
-        camState.pitch += (tPitch - camState.pitch) * Math.min(1, dt * 2.2);
-      } else if (camState.autoRotate && camState.idle > 2.5 && !focusOn) {
+      if (camState.autoRotate && camState.idle > 2.5 && !focusOn) {
         camState.yaw += dt * 0.16;
       }
       camState.yaw += camState.yawV * 0.28;
