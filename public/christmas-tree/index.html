@@ -438,6 +438,7 @@
   <p class="load-text">圣诞老人正驾着麋鹿赶来…</p>
   <div class="load-bar"><i></i></div>
 </div>
+<script>setTimeout(function(){var l=document.getElementById('loading');if(l)l.classList.add('hide');},5000);</script>
 
 <script>
   /* 手势模型配置：本地优先，失败自动退回 CDN / 本地 legacy 模型 */
@@ -650,17 +651,17 @@
   scene.environment = pmrem.fromEquirectangular(envTexture()).texture;
 
   /* ---------------------------------------------------------------- lights */
-  scene.add(new THREE.HemisphereLight(0x4c6288, 0x0a0f18, 0.8));
+  scene.add(new THREE.HemisphereLight(0x4c6288, 0x0a0f18, 1.35));
 
-  var key = new THREE.DirectionalLight(0xfff4e6, 1.75);
+  var key = new THREE.DirectionalLight(0xfff4e6, 2.4);
   key.position.set(5, 13, 8);
   scene.add(key);
 
-  var rim = new THREE.DirectionalLight(0x9cc2ff, 1.0);
+  var rim = new THREE.DirectionalLight(0x9cc2ff, 1.2);
   rim.position.set(-8, 6, -9);
   scene.add(rim);
 
-  var fill = new THREE.DirectionalLight(0xdfeaff, 0.32);
+  var fill = new THREE.DirectionalLight(0xdfeaff, 0.6);
   fill.position.set(2, 5, 12);
   scene.add(fill);
 
@@ -700,7 +701,7 @@
   trunk.position.y = 0.42;
   treeGroup.add(trunk);
 
-  var bodyMat = new THREE.MeshStandardMaterial({ color: 0x061a0d, roughness: 1.0, metalness: 0.0, envMapIntensity: 0.02 });
+  var bodyMat = new THREE.MeshStandardMaterial({ color: 0x0b2916, emissive: 0x03150a, emissiveIntensity: 0.35, roughness: 1.0, metalness: 0.0, envMapIntensity: 0.02 });
   var body = new THREE.Mesh(new THREE.ConeGeometry(R * 0.66, TOP_Y * 0.99, 22, 1, false), bodyMat);
   body.position.y = TOP_Y * 0.495;
   treeGroup.add(body);
@@ -1940,7 +1941,7 @@
   /* ---------------------------------------------------------------- camera control */
   var treeBox = new THREE.Box3(new THREE.Vector3(-3.6, 0.0, -3.6), new THREE.Vector3(3.6, TOP_Y + 0.8, 3.6));
   var TARGET = new THREE.Vector3(0, (treeBox.min.y + treeBox.max.y) / 2, 0);
-  var camState = { yaw: 0.55, pitch: 0.08, zoom: 1, yawV: 0, pitchV: 0, autoRotate: true, idle: 0, base: 18, shake: 0 };
+  var camState = { yaw: 0.55, pitch: 0.08, zoom: 1, yawV: 0, pitchV: 0, autoRotate: true, idle: 3, base: 18, shake: 0 };
 
   function applyCamera() {
     var dist = camState.base * camState.zoom;
@@ -2387,7 +2388,7 @@
 
   function resetView() {
     camState.yaw = 0.55; camState.pitch = 0.08; camState.zoom = 1;
-    camState.yawV = 0; camState.pitchV = 0; camState.idle = 0;
+    camState.yawV = 0; camState.pitchV = 0; camState.idle = 3;
     bumpFlash = Math.max(bumpFlash, 0.3);
     chime(0);
   }
@@ -2731,6 +2732,7 @@
       btn.classList.toggle('on', dayMode);
       bumpFlash = Math.max(bumpFlash, 0.5);
       chime(0);
+      try { resize(); applyCamera(); } catch (e) { console.error('布局刷新失败', e); }
     });
   })();
 
@@ -2769,7 +2771,7 @@
         camState.yaw += (tYaw - camState.yaw) * Math.min(1, dt * 2.2);
         camState.pitch += (tPitch - camState.pitch) * Math.min(1, dt * 2.2);
       } else if (camState.autoRotate && camState.idle > 2.5 && !focusOn) {
-        camState.yaw += dt * 0.1;
+        camState.yaw += dt * 0.16;
       }
       camState.yaw += camState.yawV * 0.28;
       camState.pitch = clamp(camState.pitch + camState.pitchV * 0.18, -0.12, 0.5);
@@ -2842,16 +2844,7 @@
     var musicTime = (bgmEl && !bgmEl.paused && isFinite(bgmEl.currentTime)) ? bgmEl.currentTime : t;
     var rhythmMode = Math.floor(musicTime / 10) % 3;
     var wave = 0.5 + 0.5 * Math.sin(t * 5.2);
-    var beatPattern;
-    if (rhythmMode === 0) {
-      beatPattern = 0.5 + 0.75 * Math.pow(wave, 3);
-    } else if (rhythmMode === 1) {
-      var fastWave = 0.5 + 0.5 * Math.sin(t * 8.2);
-      beatPattern = 0.45 + 0.9 * Math.pow(fastWave, 4);
-    } else {
-      beatPattern = 0.6 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.5));
-    }
-    var beat = audioOn ? beatPattern : 0.9 + 0.1 * wave;
+    var beat = audioOn ? (0.7 + 0.45 * Math.pow(wave, 2)) : (0.92 + 0.08 * wave);
     var segment = Math.floor(musicTime / 12) % 3;
     var segPalettes = [
       [0xfff0c4, 0xff5a3c, 0x54e08a],
@@ -2863,6 +2856,7 @@
     var starDim = 1 - fmt * 0.45;
     var starGiftBoost = 1 + openedCount * 0.05;
     var starLitBoost = treeLit ? 1.25 : 1;
+    var treeLitBoost = treeLit ? 1.5 : 1;
     var pulse = (0.45 + 0.55 * wave) * beat;
     starMesh.rotation.y = t * 0.5;
     starGlow.scale.setScalar(3.1 * (0.9 + pulse * 0.1) * starGiftBoost);
@@ -2877,15 +2871,23 @@
       gl.mat.color.setHex(segColor);
       gl.sprite.material.color.setHex(segColor);
       var tw = 0.5 + 0.5 * Math.sin(t * gl.speed + gl.phase);
-      var flick = bumpFlash > 0 ? 1 + bumpFlash * 3.2 * Math.max(0, Math.sin(t * 24 + gi)) : 1;
+      var flick = 0.9 + 0.1 * Math.sin(t * 6 + gi) +
+        (bumpFlash > 0 ? bumpFlash * 3.2 * Math.max(0, Math.sin(t * 24 + gi)) : 0);
       var modeBoost = starMode === 1
         ? (0.5 + 1.0 * Math.abs(Math.sin(t * 2 + gi * 0.7)))
         : (starMode === 2 ? (0.4 + 1.2 * Math.abs(Math.sin(t + gi * 0.3))) : 1);
-      var rhythmBoost = rhythmMode === 0 ? 1
-        : (rhythmMode === 1 ? (0.78 + 0.6 * Math.abs(Math.sin(t * 4 + gi * 0.9)))
-          : (0.72 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.2 + gi * 0.2))));
-      gl.mat.emissiveIntensity = dayMode ? 0 : (1.15 + tw * 2.5) * flick * beat * modeBoost * rhythmBoost * litBoost;
-      gl.sprite.material.opacity = dayMode ? 0 : Math.min(1, (0.35 + tw * 0.6) * Math.min(1.4, flick) * beat * rhythmBoost * litBoost);
+      var rhythmBoost;
+      if (rhythmMode === 0) {
+        rhythmBoost = 0.55 + 0.95 * Math.pow(wave, 2);
+      } else if (rhythmMode === 1) {
+        var flow = 0.5 + 0.5 * Math.sin(t * 2.6 - gi * 0.16);
+        rhythmBoost = 0.35 + 1.25 * Math.pow(flow, 3);
+      } else {
+        var sparkle = Math.abs(Math.sin(t * 9.5 + gi * 2.3) * Math.sin(t * 3.7 + gi * 0.9));
+        rhythmBoost = 0.3 + 1.3 * Math.pow(sparkle, 2);
+      }
+      gl.mat.emissiveIntensity = dayMode ? 0 : (1.15 + tw * 2.5) * flick * beat * modeBoost * rhythmBoost * treeLitBoost;
+      gl.sprite.material.opacity = dayMode ? 0 : Math.min(1, (0.35 + tw * 0.6) * Math.min(1.4, flick) * beat * rhythmBoost * treeLitBoost);
       var s = gl.base * (0.82 + tw * 0.35) * (0.85 + 0.25 * beat);
       gl.sprite.scale.set(s, s, 1);
     }
@@ -2957,8 +2959,8 @@
     var lightScale = dayMode ? 0 : 1;
     warmPoint.intensity = (4.4 + Math.sin(t * 1.3) * 1.2) * lightScale;
     topPoint.intensity = (3.4 + Math.sin(t * 1.9 + 1) * 1.0) * lightScale;
-    key.intensity = dayMode ? 2.6 : 1.75;
-    rim.intensity = dayMode ? 1.5 : 1.0;
+    key.intensity = dayMode ? 2.6 : 2.4;
+    rim.intensity = dayMode ? 1.5 : 1.2;
 
     for (var bi = 0; bi < bokehSprites.length; bi++) {
       var bk = bokehSprites[bi];
@@ -2976,11 +2978,21 @@
     setTimeout(function () { if (loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl); }, 650);
   }
 
-  resize();
-  applyCamera();
-  if (typeof location !== 'undefined' && location.search.indexOf('focus=1') > -1) setTimeout(function () { setFocus(true); }, 600);
-  animate();
   setTimeout(hideLoading, 900);
+  window.addEventListener('error', hideLoading);
+  try { resize(); applyCamera(); } catch (e) { console.error('视角初始化失败', e); }
+  if (typeof location !== 'undefined' && location.search.indexOf('focus=1') > -1) setTimeout(function () { setFocus(true); }, 600);
+  try { animate(); } catch (e) { console.error('动画启动失败', e); }
+  setTimeout(function () {
+    try { resize(); applyCamera(); } catch (e) { console.error('布局刷新失败', e); }
+    dayMode = true;
+    document.body.classList.add('day');
+    setTimeout(function () {
+      dayMode = false;
+      document.body.classList.remove('day');
+      try { resize(); applyCamera(); } catch (e) { console.error('布局刷新失败', e); }
+    }, 120);
+  }, 950);
 })();
 </script>
 </body>
