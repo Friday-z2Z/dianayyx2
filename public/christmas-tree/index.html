@@ -305,12 +305,11 @@
       radial-gradient(1.5px 1.5px at 52% 12%, #fff 50%, transparent 52%);
     animation:star-twinkle 2.4s ease-in-out infinite alternate;
   }
-  .load-art{
-    display:block; width:min(88vw,430px); height:auto;
-    mix-blend-mode:screen;
-    filter:drop-shadow(0 8px 18px rgba(0,0,0,.55));
-    animation:sleigh-run 3s ease-in-out infinite;
+  .load-scene{
+    position:relative; width:min(86vw,340px);
+    animation:sleigh-run 2.6s ease-in-out infinite;
   }
+  .load-scene svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 6px 14px rgba(0,0,0,.65)); }
   .load-text{
     margin:0; font-size:14px; letter-spacing:.14em; color:rgba(255,232,190,.9);
     text-shadow:0 0 18px rgba(255,190,100,.45);
@@ -391,7 +390,51 @@
 
 <div id="loading">
   <div class="load-stars"></div>
-  <img class="load-art" src="./loading.jpg" alt="圣诞老人驾着麋鹿赶来" />
+  <div class="load-scene">
+    <svg viewBox="0 0 360 140" aria-hidden="true">
+      <defs>
+        <radialGradient id="loadMoon" cx="35%" cy="35%">
+          <stop offset="0" stop-color="#fff8dc"/>
+          <stop offset="1" stop-color="#ffd98a"/>
+        </radialGradient>
+        <linearGradient id="loadSleigh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e04343"/>
+          <stop offset="1" stop-color="#8b1e1e"/>
+        </linearGradient>
+        <linearGradient id="loadFur" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#a86e3c"/>
+          <stop offset="1" stop-color="#6b3f1f"/>
+        </linearGradient>
+      </defs>
+      <circle cx="48" cy="32" r="16" fill="url(#loadMoon)" opacity=".95"/>
+      <circle cx="43" cy="27" r="3" fill="#e6c98a" opacity=".6"/>
+      <g fill="#fff8dc" opacity=".75">
+        <circle cx="120" cy="22" r="1.5"/><circle cx="182" cy="36" r="2"/>
+        <circle cx="250" cy="18" r="1.5"/><circle cx="320" cy="42" r="2"/>
+        <circle cx="292" cy="16" r="1.2"/>
+      </g>
+      <path d="M150 74c42-12 92-12 138 0" fill="none" stroke="#dcb87c" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+      <g>
+        <path d="M24 80h120c-8 22-26 33-62 33H50c-13 0-22-13-26-33z" fill="url(#loadSleigh)" stroke="#f0c674" stroke-width="2"/>
+        <path d="M34 113c-9 13-3 21 12 21h84" fill="none" stroke="#f0c674" stroke-width="4" stroke-linecap="round"/>
+        <path d="M45 98h82" stroke="#ffe2a0" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+        <circle cx="76" cy="52" r="15" fill="#f3d8bd"/>
+        <path d="M60 50c2-15 28-17 32 0z" fill="#d62828"/>
+        <circle cx="94" cy="35" r="5" fill="#fff"/>
+        <path d="M62 62c8 12 22 12 30 0" fill="#f8f8f8"/>
+        <path d="M64 76c7 8 18 8 25 0l5 14H59z" fill="#c62828"/>
+        <path d="M53 60c-11 2-15 13-10 21l11-5z" fill="#8b1e1e" stroke="#e0a94f" stroke-width="1.5"/>
+      </g>
+      <g>
+        <ellipse cx="270" cy="76" rx="34" ry="18" fill="url(#loadFur)"/>
+        <path d="M296 66c8-11 19-15 30-10l9 11-11 8-9-4-4 13h-9l2-14z" fill="#8b5a2b"/>
+        <path d="M322 57l7-12 4 12 11-9-4 15M310 56l-3-13-7 11-10-7 6 14" fill="none" stroke="#c89a63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M250 90l-4 26M268 92l2 24M286 88l6 26M250 76l-12-8-8 4 9 8-8 11" fill="none" stroke="#6b3f1f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="334" cy="72" r="4" fill="#ff5a5a"/>
+        <circle cx="334" cy="72" r="8" fill="#ff5a5a" opacity=".18"/>
+      </g>
+    </svg>
+  </div>
   <p class="load-text">圣诞老人正驾着麋鹿赶来…</p>
   <div class="load-bar"><i></i></div>
 </div>
