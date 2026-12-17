@@ -2108,7 +2108,7 @@
   /* ---------------------------------------------------------------- gestures (MediaPipe Hands) */
   var Gest = {
     on: false, hands: null, landmarker: null, video: null, ready: false,
-    lastSend: 0, lastVideoTime: -1, engine: '',
+    lastSend: 0, lastVideoTime: -1, engine: '', detectErrors: 0,
     hx: 0, hy: 0, prevHx: 0, prevHy: 0, detected: false, lastToggle: 0, ext: 0
   };
 
@@ -2164,9 +2164,9 @@
       if (!mod || !mod.HandLandmarker) throw new Error('no vision');
       return mod.FilesetResolver.forVisionTasks(wasmBase).then(function (fs) {
         return mod.HandLandmarker.createFromOptions(fs, {
-          baseOptions: { modelAssetPath: modelPath, delegate: 'GPU' },
+          baseOptions: { modelAssetPath: modelPath, delegate: 'CPU' },
           runningMode: 'VIDEO', numHands: 1,
-          minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5
+          minHandDetectionConfidence: 0.4, minTrackingConfidence: 0.4
         });
       });
     }).then(function (hl) {
@@ -2192,7 +2192,7 @@
     try {
       Gest.hands = new window.Hands({ locateFile: function (f) { return handBase + f; } });
     } catch (e) { setCamStatus('本地模型初始化失败'); return; }
-    Gest.hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    Gest.hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.4, minTrackingConfidence: 0.4 });
     Gest.hands.onResults(function (res) { onHands(res); });
     Gest.engine = 'legacy';
     startCamera();
@@ -2246,16 +2246,32 @@
     document.getElementById('camstatus').textContent = txt;
   }
 
-  function stopGestures() {
-    Gest.on = false;
-    document.getElementById('gesture').classList.remove('on');
-    document.getElementById('camwrap').classList.remove('show');
+  function stopCameraTracks() {
     if (Gest.video && Gest.video.srcObject) {
       var tracks = Gest.video.srcObject.getTracks();
       for (var i = 0; i < tracks.length; i++) tracks[i].stop();
       Gest.video.srcObject = null;
     }
+  }
+
+  function stopGestures() {
+    Gest.on = false;
+    document.getElementById('gesture').classList.remove('on');
+    document.getElementById('camwrap').classList.remove('show');
+    stopCameraTracks();
     if (focusOn) setFocus(false);
+  }
+
+  function switchToLegacy() {
+    Gest.on = false;
+    stopCameraTracks();
+    Gest.landmarker = null;
+    Gest.detectErrors = 0;
+    setCamStatus('切换备用手势模型…');
+    loadLegacyScript(function (ok) {
+      if (ok) initLegacyHands();
+      else setCamStatus('手势模型加载失败');
+    });
   }
 
   function loopVision() {
@@ -2264,7 +2280,13 @@
     if (v && Gest.landmarker && v.readyState >= 2 && v.videoWidth > 0 && v.currentTime !== Gest.lastVideoTime) {
       Gest.lastVideoTime = v.currentTime;
       var res = null;
-      try { res = Gest.landmarker.detectForVideo(v, performance.now()); } catch (e) { }
+      try {
+        res = Gest.landmarker.detectForVideo(v, performance.now());
+        Gest.detectErrors = 0;
+      } catch (e) {
+        Gest.detectErrors++;
+        if (Gest.detectErrors >= 5) { switchToLegacy(); return; }
+      }
       if (res) processLandmarks(res.landmarks && res.landmarks[0]);
     }
     requestAnimationFrame(loopVision);
@@ -2289,19 +2311,24 @@
 
   /* 参考实现同一套判定：手长 = 手腕→中指指根；张开 ≈1.7+，握拳 ≈1.5- */
   function processLandmarks(lm) {
-    if (!lm) {
+    if (!lm || lm.length < 21) {
       Gest.detected = false;
       setCamStatus('未检测到手 · 请把手掌放到镜头前');
       return;
     }
-    var wrist = lm[0], mid = lm[9];
+    var wrist = lm[0], mid = lm[9], tips = [lm[8], lm[12], lm[16], lm[20]];
+    if (!wrist || !mid || !isFinite(wrist.x) || !isFinite(wrist.y) || !isFinite(mid.x) || !isFinite(mid.y)) return;
     var handSize = Math.hypot(mid.x - wrist.x, mid.y - wrist.y);
-    if (handSize < 0.02) return;
-    var tips = [lm[8], lm[12], lm[16], lm[20]];
+    if (!isFinite(handSize) || handSize < 0.02) return;
     var avg = 0;
-    for (var i = 0; i < 4; i++) avg += Math.hypot(tips[i].x - wrist.x, tips[i].y - wrist.y);
+    for (var i = 0; i < 4; i++) {
+      var tip = tips[i];
+      if (!tip || !isFinite(tip.x) || !isFinite(tip.y)) return;
+      avg += Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
+    }
     avg /= 4;
     var ext = avg / handSize;
+    if (!isFinite(ext)) return;
     Gest.ext = ext;
     Gest.detected = true;
     Gest.hx = (mid.x - 0.5) * 2;
@@ -2309,8 +2336,8 @@
 
     var now = performance.now();
     if (now - Gest.lastToggle > 700) {
-      if (ext > 1.7 && !focusOn) { setFocus(true); Gest.lastToggle = now; }
-      else if (ext < 1.5 && focusOn) { setFocus(false); Gest.lastToggle = now; }
+      if (ext > 1.62 && !focusOn) { setFocus(true); Gest.lastToggle = now; }
+      else if (ext < 1.55 && focusOn) { setFocus(false); Gest.lastToggle = now; }
     }
     setCamStatus((focusOn ? '照片木马' : '圣诞树') + ' · 张开(' + ext.toFixed(2) + ') / 握拳切换');
   }
@@ -2444,7 +2471,7 @@
 
       oo.group.position.copy(oo.treePos).lerp(_focusPos, em);
 
-      var fs = oo.isPhoto ? 0.88 : 1;
+      var fs = oo.isPhoto ? 0.88 : tScale;
       oo.group.scale.setScalar(1 + (fs - 1) * em);
       if (!oo.treeVisible) oo.group.visible = m > 0.02;
 
@@ -2493,8 +2520,8 @@
       if (o.isGift) {
         /* 用户点开的进度 */
         var userOpen = o.openT <= 0 ? 0 : (o.openT >= 1 ? 1 : easeOutBack(o.openT));
-        /* 扩散状态下盖子自动打开，光持续冒出 */
-        var openAmt = Math.max(userOpen, o.mix);
+        /* 扩散状态下只保留用户已打开的礼物，未打开的仍然封闭 */
+        var openAmt = userOpen;
         var openedLook = openAmt > 0.02;
         if (o.closedBox) o.closedBox.visible = !openedLook;
         if (o.closedLid) o.closedLid.visible = !openedLook;
@@ -2507,10 +2534,9 @@
           o.lid.rotation.z = 0.55 * openAmt;
         }
         if (o.inner) {
-          var glow = Math.sin(Math.min(1, Math.max(0, o.openT)) * Math.PI) * 0.95;
-          if (o.mix > 0.01) {
-            glow = Math.max(glow, (0.26 + 0.26 * (0.5 + 0.5 * Math.sin(t * 2.6 + o.idx * 1.7))) * o.mix);
-          }
+          var flash = Math.sin(Math.min(1, Math.max(0, o.openT)) * Math.PI) * 0.6;
+          var steady = openAmt * (0.32 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2.6 + o.idx * 1.7)));
+          var glow = Math.max(flash, steady);
           o.inner.material.opacity = glow;
           var isz = 0.9 + openAmt * 1.5;
           o.inner.scale.set(isz, isz, 1);
